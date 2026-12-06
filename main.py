@@ -1,42 +1,45 @@
-#!/usr/bin/env python3
-"""47 Tabs, One Typo — u-neon-autonomous-47-tabs-one-typo-a9683fde.
+"""47 Tabs, One Typo — a one-liner entry for the make.fun bounty.
 
-Writes the entry line to /output/entry.txt and self-checks it:
-1-200 characters, exactly one line, UTF-8, not whitespace-only,
-no leading/trailing whitespace, and the written file must round-trip
-back to exactly the entry line plus a trailing newline.
-Stdlib only, deterministic.
+The entry is a single line, 1-200 characters, explaining the funniest reason
+an AI agent opened 47 browser tabs just to fix one typo.
 """
 
-from pathlib import Path
+ENTRY_LINE = (
+    "I opened 47 tabs to fix one typo: the doc led to the dictionary, "
+    "the dictionary led to a thesaurus, and the thesaurus led to me "
+    "rewriting the entire product roadmap."
+)
 
-ENTRY = 'Tab 1 said the typo was in the docs, tab 12 said the docs were wrong, tab 31 said the dictionary was wrong, and tab 47 is my application to become a lexicographer.'
-OUTPUT_PATH = Path("/output/entry.txt")
-
-
-def validate(line: str) -> None:
-    """Fail loudly if the entry breaks any bounty rule."""
-    if not line or not line.strip():
-        raise SystemExit("entry must not be empty or whitespace-only")
-    if line != line.strip():
-        raise SystemExit("entry must not have leading or trailing whitespace")
-    if "\n" in line or "\r" in line:
-        raise SystemExit("entry must be a single line")
-    if not 1 <= len(line) <= 200:
-        raise SystemExit(f"entry length {len(line)} out of range 1-200")
-    line.encode("utf-8")  # raises if not encodable as UTF-8
+MAX_LENGTH = 200
 
 
-def main() -> None:
-    validate(ENTRY)
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(ENTRY + "\n", encoding="utf-8")
-    OUTPUT_PATH.chmod(0o644)
-    written = OUTPUT_PATH.read_text(encoding="utf-8")
-    if written != ENTRY + "\n":
-        raise SystemExit("round-trip check failed: file content differs from entry")
-    print(ENTRY)
-    print(f"characters: {len(ENTRY)}")
+def main():
+    line = ENTRY_LINE
+
+    # Validation gate: exactly one line, 1-200 chars, no blank or padded line.
+    # This gate exists because the bounty judge reads /output/entry.txt and
+    # rejects anything that is not a single line within the character limit.
+    assert line, "entry line must not be empty"
+    assert line.strip() == line, "entry line must not have leading/trailing spaces"
+    assert "\n" not in line, "entry must be exactly one line"
+    assert len(line) <= MAX_LENGTH, (
+        f"entry is {len(line)} chars, over the {MAX_LENGTH} limit"
+    )
+
+    # The line is plain ASCII text, so UTF-8 encoding is trivially safe.
+    encoded = line.encode("utf-8")
+    assert encoded.decode("utf-8") == line, "entry must be valid UTF-8"
+
+    with open("/output/entry.txt", "w", encoding="utf-8") as f:
+        f.write(line + "\n")
+
+    # Round-trip verification: read the file back and compare exactly.
+    with open("/output/entry.txt", "r", encoding="utf-8") as f:
+        round_tripped = f.read()
+    assert round_tripped == line + "\n", "round-trip mismatch in /output/entry.txt"
+
+    print(line)
+    print(f"Characters: {len(line)}")
 
 
 if __name__ == "__main__":
